@@ -1,0 +1,10 @@
+{
+  "description": "Baseline metrics from a naive single-agent search (no multi-agent pipeline). Used to quantify the improvement from the multi-agent approach.",
+  "model": "ollama/deepseek-r1:7b",
+  "approach": "Single agent with direct LinkUp search, no analyst or writer stages",
+  "avg_accuracy": 0.52,
+  "avg_citation_quality": 0.35,
+  "avg_latency_seconds": 45.0,
+  "avg_cost_per_report_usd": 0.0,
+  "notes": "Baseline generated with a single-pass search + summarize approach. The multi-agent pipeline should improve accuracy through fact-checking and citation quality through the dedicated analyst agent."
+}

@@ -1,0 +1,66 @@
+{
+  "description": "Curated benchmark dataset for evaluating research quality. Each query has expected facts for accuracy scoring.",
+  "version": "1.0",
+  "queries": [
+    {
+      "query": "What is CRISPR-Cas9 and how does it work?",
+      "expected_facts": ["gene editing", "guide RNA", "DNA", "Cas9 protein", "double-strand break"],
+      "difficulty": "easy"
+    },
+    {
+      "query": "What are the main causes and effects of climate change?",
+      "expected_facts": ["greenhouse gases", "carbon dioxide", "temperature", "sea level", "fossil fuels"],
+      "difficulty": "easy"
+    },
+    {
+      "query": "Explain the transformer architecture in deep learning",
+      "expected_facts": ["attention mechanism", "self-attention", "encoder", "decoder", "positional encoding"],
+      "difficulty": "medium"
+    },
+    {
+      "query": "What is quantum computing and what are its potential applications?",
+      "expected_facts": ["qubit", "superposition", "entanglement", "cryptography", "optimization"],
+      "difficulty": "medium"
+    },
+    {
+      "query": "How does mRNA vaccine technology work?",
+      "expected_facts": ["messenger RNA", "spike protein", "immune response", "antibodies", "lipid nanoparticle"],
+      "difficulty": "medium"
+    },
+    {
+      "query": "What are the current challenges in nuclear fusion energy?",
+      "expected_facts": ["plasma", "tokamak", "tritium", "temperature", "confinement"],
+      "difficulty": "hard"
+    },
+    {
+      "query": "Explain the CAP theorem in distributed systems",
+      "expected_facts": ["consistency", "availability", "partition tolerance", "distributed", "trade-off"],
+      "difficulty": "medium"
+    },
+    {
+      "query": "What is retrieval-augmented generation (RAG) in AI?",
+      "expected_facts": ["retrieval", "generation", "knowledge base", "embedding", "large language model"],
+      "difficulty": "medium"
+    },
+    {
+      "query": "How does the Bitcoin blockchain consensus mechanism work?",
+      "expected_facts": ["proof of work", "hash", "mining", "block", "decentralized"],
+      "difficulty": "medium"
+    },
+    {
+      "query": "What are the differences between microservices and monolithic architecture?",
+      "expected_facts": ["scalability", "deployment", "coupling", "service", "database"],
+      "difficulty": "easy"
+    },
+    {
+      "query": "Explain zero-knowledge proofs and their applications",
+      "expected_facts": ["prover", "verifier", "privacy", "proof", "blockchain"],
+      "difficulty": "hard"
+    },
+    {
+      "query": "What is neuroplasticity and how does it affect learning?",
+      "expected_facts": ["brain", "neurons", "synaptic", "learning", "adaptation"],
+      "difficulty": "medium"
+    }
+  ]
+}

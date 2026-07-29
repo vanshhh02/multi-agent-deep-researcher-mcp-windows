@@ -1,57 +1,67 @@
 import os
-from typing import Type
-from dotenv import load_dotenv
-from pydantic import BaseModel, Field
-from linkup import LinkupClient
-from crewai import Agent, Task, Crew, Process, LLM
+
+from crewai import LLM, Agent, Crew, Process, Task
 from crewai.tools import BaseTool
+from dotenv import load_dotenv
+from linkup import LinkupClient
+from pydantic import BaseModel, Field
+
+from core.observability import LLM_TOKENS_USED, get_logger, track_time
 
 # Load environment variables (for non-LinkUp settings)
 load_dotenv()
 
+logger = get_logger(__name__)
+
 
 def get_llm_client():
     """Initialize and return the LLM client"""
-    return LLM(
-        model="ollama/deepseek-r1:7b",
-        base_url="http://localhost:11434"
-    )
+    return LLM(model="ollama/deepseek-r1:7b", base_url="http://localhost:11434")
+
 
 # Define LinkUp Search Tool
 
 
 class LinkUpSearchInput(BaseModel):
     """Input schema for LinkUp Search Tool."""
+
     query: str = Field(description="The search query to perform")
-    depth: str = Field(default="standard",
-                       description="Depth of search: 'standard' or 'deep'")
+    depth: str = Field(default="standard", description="Depth of search: 'standard' or 'deep'")
     output_type: str = Field(
-        default="searchResults", description="Output type: 'searchResults', 'sourcedAnswer', or 'structured'")
+        default="searchResults", description="Output type: 'searchResults', 'sourcedAnswer', or 'structured'"
+    )
 
 
 class LinkUpSearchTool(BaseTool):
     name: str = "LinkUp Search"
     description: str = "Search the web for information using LinkUp and return comprehensive results"
-    args_schema: Type[BaseModel] = LinkUpSearchInput
+    args_schema: type[BaseModel] = LinkUpSearchInput
 
     def __init__(self):
         super().__init__()
 
     def _run(self, query: str, depth: str = "standard", output_type: str = "searchResults") -> str:
         """Execute LinkUp search and return results."""
+        logger.info("LinkUp search started", query=query[:100], depth=depth)
+
         try:
-            # Initialize LinkUp client with API key from environment variables
-            linkup_client = LinkupClient(api_key=os.getenv("LINKUP_API_KEY"))
+            with track_time("linkup_search", {"agent_name": "linkup", "step_type": "search"}) as timing:
+                # Initialize LinkUp client with API key from environment variables
+                linkup_client = LinkupClient(api_key=os.getenv("LINKUP_API_KEY"))
 
-            # Perform search
-            search_response = linkup_client.search(
-                query=query,
-                depth=depth,
-                output_type=output_type
+                # Perform search
+                search_response = linkup_client.search(query=query, depth=depth, output_type=output_type)
+
+            result = str(search_response)
+            logger.info(
+                "LinkUp search completed",
+                query=query[:100],
+                result_length=len(result),
+                duration_seconds=timing.get("duration_seconds", 0),
             )
-
-            return str(search_response)
+            return result
         except Exception as e:
+            logger.error("LinkUp search failed", query=query[:100], error=str(e))
             return f"Error occurred while searching: {str(e)}"
 
 
@@ -98,21 +108,21 @@ def create_research_crew(query: str):
         description=f"Search for comprehensive information about: {query}.",
         agent=web_searcher,
         expected_output="Detailed raw search results including sources (urls).",
-        tools=[linkup_search_tool]
+        tools=[linkup_search_tool],
     )
 
     analysis_task = Task(
         description="Analyze the raw search results, identify key information, verify facts and prepare a structured analysis.",
         agent=research_analyst,
         expected_output="A structured analysis of the information with verified facts and key insights, along with source links",
-        context=[search_task]
+        context=[search_task],
     )
 
     writing_task = Task(
         description="Create a comprehensive, well-organized response based on the research analysis.",
         agent=technical_writer,
         expected_output="A clear, comprehensive response that directly answers the query with proper citations/source links (urls).",
-        context=[analysis_task]
+        context=[analysis_task],
     )
 
     # Create the crew
@@ -120,17 +130,51 @@ def create_research_crew(query: str):
         agents=[web_searcher, research_analyst, technical_writer],
         tasks=[search_task, analysis_task, writing_task],
         verbose=True,
-        process=Process.sequential
+        process=Process.sequential,
     )
 
     return crew
 
 
 def run_research(query: str):
-    """Run the research process and return results"""
+    """Run the research process and return results with instrumentation."""
+    logger.info("Research pipeline started", query=query[:200])
+
     try:
-        crew = create_research_crew(query)
-        result = crew.kickoff()
-        return result.raw
+        with track_time("total_research_pipeline", {"agent_name": "pipeline", "step_type": "total"}) as timing:
+            crew = create_research_crew(query)
+            result = crew.kickoff()
+
+        output = result.raw
+
+        # Log token usage if available
+        token_usage = getattr(result, "token_usage", None)
+        if token_usage:
+            prompt_tokens = getattr(token_usage, "prompt_tokens", 0) or 0
+            completion_tokens = getattr(token_usage, "completion_tokens", 0) or 0
+            LLM_TOKENS_USED.labels(model="deepseek-r1:7b", token_type="prompt").inc(prompt_tokens)
+            LLM_TOKENS_USED.labels(model="deepseek-r1:7b", token_type="completion").inc(completion_tokens)
+            logger.info(
+                "Token usage",
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=prompt_tokens + completion_tokens,
+            )
+
+        logger.info(
+            "Research pipeline completed",
+            query=query[:100],
+            result_length=len(output),
+            duration_seconds=timing.get("duration_seconds", 0),
+        )
+
+        return output
+
     except Exception as e:
+        logger.error(
+            "Research pipeline failed",
+            query=query[:100],
+            error=str(e),
+            error_type=type(e).__name__,
+        )
         return f"Error: {str(e)}"

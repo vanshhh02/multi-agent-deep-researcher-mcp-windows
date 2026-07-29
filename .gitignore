@@ -8,4 +8,34 @@ wheels/
 
 # Virtual environments
 .venv
-*.env
+.env
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Testing & Coverage
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+coverage.xml
+.coverage
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# Evaluation outputs
+evaluation/benchmark_results.json
+
+# Application data
+outputs/
